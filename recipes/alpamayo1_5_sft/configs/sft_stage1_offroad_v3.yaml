@@ -1,0 +1,45 @@
+# @package _global_
+# Stage-1 VLM SFT on TartanDrive 2.0 — v3: clean training set.
+# Uses train_examples_clean.json (1,581 examples) — stagnant clips removed.
+# Same hyperparameters as v2. Expected: ~2,640 steps (10 epochs × 264 steps).
+defaults:
+  - sft_base
+  - /models/ar1_5_base@model
+  - _self_
+
+_cocroot: /raid/home/ruchaa/projects/alpamayo-coc-autolabeler
+
+data:
+  train_dataset:
+    _target_: alpamayo1_5_sft.tartandrive_dataset.TartanDriveDataset
+    _recursive_: false
+    local_dir: ""
+    examples_path: ${_cocroot}/data/td2_sft/train_examples_clean.json
+    runs_root: ${_cocroot}/data/tartandrive
+    vla_preprocess_args:
+      generation_mode: false
+  val_dataset:
+    _target_: alpamayo1_5_sft.tartandrive_dataset.TartanDriveDataset
+    _recursive_: false
+    local_dir: ""
+    examples_path: ${_cocroot}/data/td2_sft/val_examples.json
+    runs_root: ${_cocroot}/data/tartandrive
+    vla_preprocess_args:
+      generation_mode: true
+
+trainer:
+  deepspeed: configs/deepspeed/zero2.json
+  gradient_accumulation_steps: 2
+  learning_rate: 1e-5
+  warmup_steps: 200
+  num_train_epochs: 10
+  max_steps: 4000
+  save_steps: 1000
+  save_total_limit: 1
+  lr_multiplier:
+    vlm.model.visual: 0.1
+  ddp_find_unused_parameters: false
+
+paths:
+  output_dir: output_stage1_td2_v3
+task_name: alpamayo_1_5_sft_stage1_td2_v3

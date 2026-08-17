@@ -1,0 +1,45 @@
+# @package _global_
+# Stage-1 VLM SFT on TartanDrive 2.0 — v2: 10 epochs / 4000 steps max.
+# Fixed loader: image timestamps.txt used for camera-GPS alignment.
+# Fixed action normalization: TD2-specific accel/curvature stats in model config.
+defaults:
+  - sft_base
+  - /models/ar1_5_base@model
+  - _self_
+
+_cocroot: /raid/home/ruchaa/projects/alpamayo-coc-autolabeler
+
+data:
+  train_dataset:
+    _target_: alpamayo1_5_sft.tartandrive_dataset.TartanDriveDataset
+    _recursive_: false
+    local_dir: ""
+    examples_path: ${_cocroot}/data/td2_sft/train_examples.json
+    runs_root: ${_cocroot}/data/tartandrive
+    vla_preprocess_args:
+      generation_mode: false
+  val_dataset:
+    _target_: alpamayo1_5_sft.tartandrive_dataset.TartanDriveDataset
+    _recursive_: false
+    local_dir: ""
+    examples_path: ${_cocroot}/data/td2_sft/val_examples.json
+    runs_root: ${_cocroot}/data/tartandrive
+    vla_preprocess_args:
+      generation_mode: true
+
+trainer:
+  deepspeed: configs/deepspeed/zero2.json   # 3x A100 80GB: Zero-2 shards optimizer states
+  gradient_accumulation_steps: 2
+  learning_rate: 1e-5
+  warmup_steps: 200
+  num_train_epochs: 10
+  max_steps: 4000
+  save_steps: 1000
+  save_total_limit: 1
+  lr_multiplier:
+    vlm.model.visual: 0.1
+  ddp_find_unused_parameters: false
+
+paths:
+  output_dir: output_stage1_td2_v2
+task_name: alpamayo_1_5_sft_stage1_td2_v2

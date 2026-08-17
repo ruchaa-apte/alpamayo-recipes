@@ -1,3 +1,3 @@
 _target_: alpamayo1_5_sft.models.sft_base_model.TrainableReasoningVLA.from_alpamayo_checkpoint
-checkpoint_path: ???
+checkpoint_path: /raid/home/ruchaa/data/Alpamayo-1.5-10B-A1-format
 vlm_name_or_path: Qwen/Qwen3-VL-8B-Instruct

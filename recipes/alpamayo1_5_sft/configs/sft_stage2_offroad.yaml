@@ -1,0 +1,47 @@
+# @package _global_
+# Stage-2 trajectory-diffusion expert SFT on TartanDrive 2.0.
+# VLM is frozen (Stage-1 TD2 weights); only the action expert trains via flow matching.
+defaults:
+  - sft_base
+  - /models/ar1_5_expert@model
+  - _self_
+
+_cocroot: /raid/home/ruchaa/projects/alpamayo-coc-autolabeler
+
+model:
+  pretrained_model_name_or_path: /raid/home/ruchaa/data/Alpamayo-1.5-10B-A1-format
+  stage1_vlm_checkpoint_path: /raid/home/ruchaa/projects/alpamayo-recipes/recipes/alpamayo1_5_sft/output_stage1_td2_v2/checkpoint-4000
+
+data:
+  train_dataset:
+    _target_: alpamayo1_5_sft.tartandrive_dataset.TartanDriveDataset
+    _recursive_: false
+    local_dir: ""
+    examples_path: ${_cocroot}/data/td2_sft/train_examples_clean.json
+    runs_root: ${_cocroot}/data/tartandrive
+    vla_preprocess_args:
+      generation_mode: false
+  val_dataset:
+    _target_: alpamayo1_5_sft.tartandrive_dataset.TartanDriveDataset
+    _recursive_: false
+    local_dir: ""
+    examples_path: ${_cocroot}/data/td2_sft/val_examples.json
+    runs_root: ${_cocroot}/data/tartandrive
+    vla_preprocess_args:
+      generation_mode: true
+
+trainer:
+  deepspeed: null                      # VLM frozen -> action expert only -> no ZeRO needed
+  gradient_checkpointing: false        # VLM frozen, no need for checkpointing
+  ddp_find_unused_parameters: true     # VLM params have no grad
+  gradient_accumulation_steps: 4
+  learning_rate: 1e-4
+  warmup_steps: 100
+  num_train_epochs: 15
+  max_grad_norm: 0.3                   # tighter than default 1.0 — prevents traj_to_action spikes
+  save_steps: 500
+  save_total_limit: 1
+
+paths:
+  output_dir: output_stage2_td2_v2_long
+task_name: alpamayo_1_5_sft_stage2_td2_v2_long
